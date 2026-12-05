@@ -1,0 +1,15 @@
+# Dependencies / build output
+node_modules/
+dist/
+
+# Environment & secrets — NEVER commit
+.env
+.env.local
+.env.*.local
+
+# Prisma
+prisma/migrations/**/migration.sql.lock
+
+# Logs / OS
+*.log
+.DS_Store

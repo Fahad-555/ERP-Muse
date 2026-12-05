@@ -1,0 +1,20 @@
+/* StitchERP theme tokens — complements the @theme block in index.css.
+   Brand palette: dark-green identity (same as the prototype / APEX app). */
+
+:root {
+  --stitch-brand: #0b4637;
+  --stitch-brand-soft: #1d7a5f;
+  --stitch-accent: #14b8a6;
+  --stitch-bg: #f8fafc;
+  --stitch-card: #ffffff;
+  --stitch-border: #e2e8f0;
+  --stitch-text: #1e293b;
+  --stitch-muted: #64748b;
+  --stitch-danger: #ef4444;
+  --stitch-warning: #f59e0b;
+  --stitch-success: #10b981;
+  --stitch-radius: 8px;
+  --stitch-radius-lg: 12px;
+  --stitch-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --stitch-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
