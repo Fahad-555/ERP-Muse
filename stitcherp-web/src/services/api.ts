@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-export const API_BASE_URL = 'http://localhost:3000/api';
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -33,7 +34,7 @@ api.interceptors.response.use(
 export function apiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return 'Backend not connected — the StitchERP API at http://localhost:3000 is not reachable.';
+      return `Backend not connected — the StitchERP API at ${API_BASE_URL} is not reachable.`;
     }
     const data = error.response.data as { message?: string | string[] } | undefined;
     if (data?.message) {
