@@ -19,13 +19,56 @@ Environment (see `.env.example`): `DATABASE_URL`
 (`postgresql://<user>:<password>@localhost:5432/stitcherp`),
 `JWT_SECRET` (generate a random one — never commit a real value),
 `PORT` (3000), `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (local seed only,
-kept in `.env`, never committed).
+kept in `.env`, never committed). `FRONTEND_URL` is optional: the browser
+frontend origin allowed by CORS (production Vercel URL); defaults to
+`http://localhost:5173`.
+
+## Deploying the API to Vercel (serverless, free Hobby tier)
+
+The API also runs as a single Vercel serverless function — no card needed
+(Render requires one; Koyeb dropped its free tier for new users).
+`api/index.ts` re-exports the compiled handler `dist/serverless.js`
+(`src/serverless.ts`, built by `nest build`) and `vercel.json` rewrites
+every `/api/*` request to it; the Nest app is created once per warm
+function instance and cached. The handler is imported from `dist/`, not
+from `src/`, on purpose: Vercel bundles functions with esbuild, which
+does not emit TypeScript's `emitDecoratorMetadata`, and NestJS dependency
+injection relies on that metadata — importing raw `src/` would boot the
+app with every injected service `undefined`. `nest build` emits the
+metadata, so the compiled output is safe to run.
+
+Vercel project settings (dashboard, combined repo `Fahad-555/ERP-Muse`):
+
+- Root Directory: `stitcherp-api`
+- Framework Preset: Other
+- Build Command: `npx prisma generate && npm run build` (from `vercel.json`)
+- Install Command: `npm install` (default)
+- Environment variables: `DATABASE_URL` (Supabase transaction pooler,
+  port 6543, with `?pgbouncer=true`), `JWT_SECRET` (fresh random value),
+  `FRONTEND_URL` (the deployed frontend origin)
+- No migration or seed runs on Vercel: apply them once from a machine with
+  the database password (`npx prisma migrate deploy && npm run db:seed`).
+
+Result: `https://<project>.vercel.app/api/health` → `{ "status": "ok" }`.
+The frontend then uses `VITE_API_URL=https://<project>.vercel.app/api`.
+
+Notes: functions are stateless — every cold start boots Nest once and
+reuses it while warm; Prisma connects through the Supabase transaction
+pooler, so concurrent function instances share pooled connections. The
+function max duration is 60s (set in `vercel.json`, within the Hobby
+limit). There are no scheduled jobs or websockets in this API, so nothing
+else needs a serverless rework.
 
 ## Structure
 
 ```
 src/
-  main.ts               # global prefix 'api', CORS for :5173, ValidationPipe
+  main.ts               # long-running server: createApp() + listen (PORT)
+  create-app.ts         # shared bootstrap: global prefix 'api', CORS
+                        # (FRONTEND_URL or :5173), ValidationPipe
+  serverless.ts         # Vercel handler (cached app + Express instance);
+                        # compiled to dist/serverless.js, re-exported by
+                        # api/index.ts — see the Vercel section below
   app.controller.ts     # GET /api/health
   auth/                 # register, verify-email, login, me; JwtStrategy
   users/                # user lookup / verification state
