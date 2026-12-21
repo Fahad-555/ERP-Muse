@@ -190,6 +190,7 @@ export class BomsService {
   }
 
   async reject(id: number, actor: string, remarks?: string) {
+    if (!remarks?.trim()) throw new BadRequestException('Rejection reason is required');
     const bom = await this.findOne(id);
     assertStatus(String(bom.approvalStatus), ['Submitted'], 'BOM');
     assertApproverNotSubmitter(bom.submittedBy, actor);

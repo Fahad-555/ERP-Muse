@@ -18,11 +18,11 @@ interface DataTableProps<T> {
 export default function DataTable<T>({ columns, rows, rowKey, emptyMessage = 'No records found.' }: DataTableProps<T>) {
   return (
     <div className="-mx-5 overflow-x-auto px-5">
-      <table className="w-full min-w-[640px] border-collapse text-sm">
+      <table className="w-full min-w-[520px] border-collapse text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-left">
             {columns.map((col) => (
-              <th key={col.key} className={`px-3 py-2.5 font-semibold text-slate-500 ${col.className ?? ''}`}>
+              <th key={col.key} className={`px-2 py-2.5 whitespace-nowrap font-semibold text-slate-500 ${col.className ?? ''}`}>
                 {col.header}
               </th>
             ))}
@@ -39,7 +39,7 @@ export default function DataTable<T>({ columns, rows, rowKey, emptyMessage = 'No
             rows.map((row) => (
               <tr key={rowKey(row)} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
                 {columns.map((col) => (
-                  <td key={col.key} className={`px-3 py-3 text-slate-800 ${col.className ?? ''}`}>
+                  <td key={col.key} className={`px-2 py-3 text-slate-800 ${col.className ?? ''}`}>
                     {col.render ? col.render(row) : col.accessor ? col.accessor(row) : null}
                   </td>
                 ))}

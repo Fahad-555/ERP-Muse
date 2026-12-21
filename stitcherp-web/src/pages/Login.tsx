@@ -2,8 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { apiErrorMessage, DEMO_MODE } from '../services/api';
-import { DEMO_EMAIL, DEMO_PASSWORD } from '../services/demo';
+import { apiErrorMessage } from '../services/api';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 
@@ -52,7 +51,7 @@ export default function Login() {
           noValidate
         >
           <h2 className="text-lg font-semibold text-slate-900">Sign in</h2>
-          <p className="mt-1 text-sm text-slate-500">Use your StitchERP account email and password.</p>{DEMO_MODE && <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Demo test login: {DEMO_EMAIL} / {DEMO_PASSWORD}</p>}
+          <p className="mt-1 text-sm text-slate-500">Use your StitchERP account email and password.</p>
 
           {error && (
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700" role="alert">

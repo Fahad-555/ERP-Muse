@@ -5,6 +5,8 @@ import { apiErrorMessage } from '../services/api';
 import type { Program } from '../types';
 import { formatDate } from '../utils/format';
 import Card from '../components/ui/Card';
+import Input from '../components/ui/Input';
+import DataTable from '../components/tables/DataTable';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
@@ -15,6 +17,14 @@ export default function ProgramDetail() {
   const [program, setProgram] = useState<Program | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [articles, setArticles] = useState('Duvet Cover, Flat Sheet');
+  const [colors, setColors] = useState('White, Ivory');
+  const [sizes, setSizes] = useState('Single, Double, King');
+  const [qty, setQty] = useState('1000');
+  const [combos, setCombos] = useState<{id:string;article:string;color:string;size:string;qty:number}[]>([]);
+  const [matrixMsg, setMatrixMsg] = useState('');
+  const split=(s:string)=>s.split(',').map(x=>x.trim()).filter(Boolean);
+  const generate=()=>{const a=split(articles),c=split(colors),s=split(sizes),q=Number(qty);if(!a.length||!c.length||!s.length||!(q>0)){setMatrixMsg('Enter at least one article, color and size, and a quantity greater than zero.');return}const rows=a.flatMap(article=>c.flatMap(color=>s.map(size=>({id:`${article}-${color}-${size}`,article,color,size,qty:q}))));setCombos(rows);setMatrixMsg(`${rows.length} combinations generated. Total quantity ${(rows.length*q).toLocaleString()}.`)};
 
   useEffect(() => {
     if (!id) return;
@@ -67,11 +77,15 @@ export default function ProgramDetail() {
         </dl>
       </Card>
 
-      <Card title="Articles, Colors & Sizes" subtitle="Matrix combinations for this program">
-        <EmptyState
-          title="Matrix workspace in progress"
-          description="Article, color and size selection plus the combination matrix (article × color × size) and order quantities will be built here, wired to GET /api/programs/:id and POST /api/programs/:id/generate-combos."
-        />
+      <Card title="Articles, Colors & Sizes" subtitle="Generate the combination matrix (article × color × size)">
+        <div className="grid gap-4 md:grid-cols-4">
+          <Input label="Articles (comma separated)" value={articles} onChange={(e)=>setArticles(e.target.value)} />
+          <Input label="Colors (comma separated)" value={colors} onChange={(e)=>setColors(e.target.value)} />
+          <Input label="Sizes (comma separated)" value={sizes} onChange={(e)=>setSizes(e.target.value)} />
+          <Input label="Qty per combination" type="number" value={qty} onChange={(e)=>setQty(e.target.value)} />
+        </div>
+        <div className="mt-4 flex items-center gap-3"><Button onClick={generate}>Generate combinations</Button>{matrixMsg && <p className="text-sm text-slate-600">{matrixMsg}</p>}</div>
+        {combos.length>0 && <div className="mt-4"><DataTable columns={[{key:'a',header:'Article',render:(r:any)=>r.article},{key:'c',header:'Color',render:(r:any)=>r.color},{key:'s',header:'Size',render:(r:any)=>r.size},{key:'q',header:'Qty',render:(r:any)=>r.qty.toLocaleString()}]} rows={combos} rowKey={(r:any)=>r.id} /></div>}
       </Card>
     </div>
   );

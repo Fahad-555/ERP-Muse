@@ -102,6 +102,7 @@ export interface Bom {
   version_label?: string;
   approval_status: string;
   submitted_by?: string;
+  submitted_at?: string;
   approved_by?: string;
 }
 
@@ -119,6 +120,8 @@ export interface PurchaseOrder {
   currency?: string;
   status: string;
   total_amount?: number;
+  submitted_by?: string;
+  submitted_at?: string;
 }
 
 export interface ApprovalItem {

@@ -11,6 +11,7 @@ interface TopbarProps {
 export default function Topbar({ title, onMenuClick }: TopbarProps) {
   const { user, logout } = useAuth();
   const [showMenu, setShowMenu] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
   const displayName = user?.name ?? user?.fullName ?? user?.email ?? 'User';
   const role = user?.role ?? user?.roles?.[0] ?? 'User';
 
@@ -29,15 +30,17 @@ export default function Topbar({ title, onMenuClick }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-2 md:gap-3">
-        <button
-          type="button"
-          aria-label="Notifications"
-          title="Notifications"
-          className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-red-500" aria-hidden />
-        </button>
+        <div className="relative">
+          <button type="button" aria-label="Notifications" title="Notifications" aria-expanded={showNotes} onClick={() => setShowNotes((v) => !v)} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <Bell className="h-5 w-5" />
+          </button>
+          {showNotes && (
+            <div className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
+              <p className="text-sm font-semibold text-slate-900">Notifications</p>
+              <p className="mt-1 text-sm text-slate-500">No new notifications. Pending BOM and PO approvals appear on the Dashboard and Approvals page.</p>
+            </div>
+          )}
+        </div>
 
         <div className="relative">
           <button

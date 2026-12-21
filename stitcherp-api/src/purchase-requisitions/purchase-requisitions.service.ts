@@ -141,6 +141,7 @@ export class PurchaseRequisitionsService {
   }
 
   async reject(id: number, actor: string, remarks?: string) {
+    if (!remarks?.trim()) throw new BadRequestException('Rejection reason is required');
     const pr = await this.findOne(id);
     assertStatus(String(pr.status), ['Draft'], 'Purchase requisition');
     assertApproverNotSubmitter(pr.requestedBy ?? pr.createdBy, actor);

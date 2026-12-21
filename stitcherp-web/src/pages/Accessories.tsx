@@ -19,7 +19,7 @@ export default function Accessories() {
   const [error, setError] = useState('');
   const pagination = usePagination(10);
   const [form,setForm]=useState({acc_type:'ZIP',description:'',uom:'PCS',color:'WHT'}); const [msg,setMsg]=useState('');
-  const submit=async()=>{if(!form.description.trim()){setMsg('Description required hai.');return}const code=`${form.acc_type}.${form.description.trim().split(/\s+/)[0].toUpperCase().slice(0,6)}.${form.color}`;try{const row:any=await createAccessory({item_code:code,acc_type:form.acc_type,description:form.description,uom:form.uom});setRows([row,...rows]);setMsg(`Accessory ${code} saved.`);setForm({...form,description:''})}catch(e){setMsg(apiErrorMessage(e))}};
+  const submit=async()=>{if(!form.description.trim()){setMsg('Description required hai.');return}const code=`${form.acc_type}.${form.description.trim().split(/\s+/)[0].toUpperCase().slice(0,6)}.${form.color}`;try{const row:any=await createAccessory({item_code:code,acc_type:form.acc_type,description:form.description,uom:form.uom});setRows([row,...rows]);pagination.setTotal(pagination.total+1);setMsg(`Accessory ${code} saved.`);setForm({...form,description:''})}catch(e){setMsg(apiErrorMessage(e))}};
 
   useEffect(() => {
     let cancelled = false;

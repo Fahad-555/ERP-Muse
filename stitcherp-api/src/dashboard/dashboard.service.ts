@@ -18,6 +18,7 @@ export class DashboardService {
       this.prisma.bom.count({ where: { approvalStatus: 'Submitted' } }),
       this.prisma.purchaseOrder.count({ where: { status: 'Submitted' } }),
       this.prisma.poLine.findMany({
+        where: { po: { status: { not: 'Rejected' } } },
         include: { po: { select: { currency: true } } },
       }),
       this.prisma.program.findMany({

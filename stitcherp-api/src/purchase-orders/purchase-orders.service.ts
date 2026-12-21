@@ -480,6 +480,7 @@ export class PurchaseOrdersService {
   }
 
   async reject(id: number, actor: string, remarks?: string) {
+    if (!remarks?.trim()) throw new BadRequestException('Rejection reason is required');
     const po = await this.prisma.purchaseOrder.findUnique({ where: { id } });
     if (!po) throw new NotFoundException('Purchase order #' + id + ' not found');
     assertStatus(String(po.status), ['Submitted'], 'Purchase order');
