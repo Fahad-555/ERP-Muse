@@ -1,15 +1,14 @@
-import Card from '../components/ui/Card';
-import EmptyState from '../components/ui/EmptyState';
-
-export default function CreateBom() {
-  return (
-    <div className="space-y-5">
-      <Card title="Create BOM" subtitle="BOM header — program, article, version and approval status">
-        <EmptyState
-          title="BOM builder in progress"
-          description="The BOM builder (header + fabric lines tab + accessories lines tab with consumption and waste % 0–100, plus the previously created BOMs list) will be built here, wired to POST /api/boms once the backend endpoint is available. BOMs already created can be viewed in the BOM Workspace."
-        />
-      </Card>
-    </div>
-  );
-}
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Card from '../components/ui/Card'; import Button from '../components/ui/Button'; import Input from '../components/ui/Input'; import Select from '../components/ui/Select';
+import { listPrograms } from '../services/programs'; import { listAccessories, listMaterials } from '../services/dashboard'; import { createBom } from '../services/erp'; import { apiErrorMessage } from '../services/api';
+import type { Program } from '../types';
+interface Line{line_type:string;item_code:string;description:string;consumption:number;waste_pct:number;uom:string;rate:number}
+export default function CreateBom(){const nav=useNavigate();const[programs,setPrograms]=useState<Program[]>([]);const[items,setItems]=useState<Line[]>([]);const[programId,setProgramId]=useState('');const[label,setLabel]=useState('');const[lines,setLines]=useState<Line[]>([]);const[itemCode,setItemCode]=useState('');const[cons,setCons]=useState('1');const[waste,setWaste]=useState('2');const[msg,setMsg]=useState('');const[busy,setBusy]=useState(false);
+useEffect(()=>{listPrograms({limit:50}).then(r=>{setPrograms(r.data);if(r.data[0])setProgramId(String(r.data[0].id))}).catch(e=>setMsg(apiErrorMessage(e)));Promise.all([listMaterials(1,50),listAccessories(1,50)]).then(([m,a])=>{const rows:Line[]=[...m.data.map(x=>({line_type:'FABRIC',item_code:x.item_code,description:x.description,consumption:1,waste_pct:2,uom:x.uom,rate:x.rate??0})),...a.data.map(x=>({line_type:'ACCESSORY',item_code:x.item_code,description:x.description,consumption:1,waste_pct:1,uom:x.uom,rate:0}))];setItems(rows);if(rows[0])setItemCode(rows[0].item_code)}).catch(()=>{})},[]);
+const add=()=>{const it=items.find(x=>x.item_code===itemCode);if(!it)return;setLines([...lines,{...it,consumption:Number(cons)||0,waste_pct:Math.min(100,Math.max(0,Number(waste)||0))}])};
+const submit=async()=>{if(!programId||!lines.length){setMsg('Program select karo aur kam az kam ek line add karo.');return}setBusy(true);try{await createBom(Number(programId),label,lines);setMsg('BOM created and submitted for approval.');setTimeout(()=>nav('/bom-workspace'),700)}catch(e){setMsg(apiErrorMessage(e))}finally{setBusy(false)}};
+return <div className="space-y-5"><Card title="Create BOM" subtitle="Program, version, fabric/accessory lines — submit for approval">{msg&&<p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</p>}<div className="grid gap-4 md:grid-cols-2"><Select label="Program" value={programId} onChange={e=>setProgramId(e.target.value)}>{programs.map(p=><option key={p.id} value={p.id}>{p.program_name}</option>)}</Select><Input label="Version label" placeholder="BOM v1 — Duvet" value={label} onChange={e=>setLabel(e.target.value)}/></div>
+<div className="mt-5 grid gap-4 md:grid-cols-4"><Select label="Item" value={itemCode} onChange={e=>setItemCode(e.target.value)}>{items.map(i=><option key={i.item_code} value={i.item_code}>{i.item_code} — {i.description}</option>)}</Select><Input label="Consumption" type="number" step="0.01" value={cons} onChange={e=>setCons(e.target.value)}/><Input label="Waste %" type="number" min="0" max="100" value={waste} onChange={e=>setWaste(e.target.value)}/><div className="flex items-end"><Button onClick={add}>Add line</Button></div></div>
+{lines.length>0&&<div className="mt-5 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-slate-500"><th className="py-2">Type</th><th>Item</th><th>Consumption</th><th>Waste</th><th>Cost</th><th></th></tr></thead><tbody>{lines.map((l,i)=><tr key={i} className="border-t"><td className="py-2">{l.line_type}</td><td>{l.item_code}</td><td>{l.consumption} {l.uom}</td><td>{l.waste_pct}%</td><td>{(l.consumption*(1+l.waste_pct/100)*l.rate).toFixed(2)}</td><td><Button size="sm" variant="ghost" onClick={()=>setLines(lines.filter((_,x)=>x!==i))}>Remove</Button></td></tr>)}</tbody></table></div>}
+<div className="mt-6"><Button loading={busy} onClick={submit}>Create & submit BOM</Button></div></Card></div>}

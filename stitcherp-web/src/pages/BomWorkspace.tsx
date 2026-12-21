@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listBoms } from '../services/dashboard';
+import { listBomLines, type BomLine } from '../services/erp';
+import Select from '../components/ui/Select';
 import { apiErrorMessage } from '../services/api';
 import type { Bom } from '../types';
 import Card from '../components/ui/Card';
@@ -16,6 +18,9 @@ export default function BomWorkspace() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const pagination = usePagination(10);
+  const [selected,setSelected]=useState(''); const [lines,setLines]=useState<BomLine[]>([]);
+  useEffect(()=>{if(rows[0]&&!selected)setSelected(String(rows[0].id))},[rows,selected]);
+  useEffect(()=>{if(selected)listBomLines(Number(selected)).then(setLines).catch(()=>setLines([]))},[selected]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,8 +60,8 @@ export default function BomWorkspace() {
             <DataTable<Bom>
               columns={[
                 { key: 'bom', header: 'BOM', render: (b) => b.version_label ?? `BOM #${b.id}` },
-                { key: 'program', header: 'Program', render: (b) => b.program_name ?? '—' },
-                { key: 'article', header: 'Article', render: (b) => b.article ?? 'Program level' },
+                { key: 'program', header: 'Program', render: (b) => b.program?.program_name ?? b.program_name ?? '—' },
+                { key: 'article', header: 'Article', render: (b) => (typeof b.article === 'object' ? b.article?.article_name : b.article) ?? 'Program level' },
                 { key: 'status', header: 'Approval Status', render: (b) => <Badge status={b.approval_status} /> },
                 { key: 'submitted', header: 'Submitted By', render: (b) => b.submitted_by ?? '—' },
                 { key: 'approved', header: 'Approved By', render: (b) => b.approved_by ?? '—' },
@@ -76,10 +81,8 @@ export default function BomWorkspace() {
       </Card>
 
       <Card title="BOM Lines" subtitle="Fabric and accessory lines for the selected BOM">
-        <EmptyState
-          title="BOM line editor in progress"
-          description="Selecting a BOM above will open its fabric and accessory lines here (consumption, waste %, active flag), wired to GET /api/boms/:id."
-        />
+        <div className="mb-4 max-w-md"><Select label="Select BOM" value={selected} onChange={e=>setSelected(e.target.value)}>{rows.map(b=><option key={b.id} value={b.id}>{b.version_label??`BOM #${b.id}`}</option>)}</Select></div>
+        <DataTable<BomLine> columns={[{key:'t',header:'Type',render:l=>l.line_type},{key:'i',header:'Item',render:l=>l.item_code},{key:'d',header:'Description',render:l=>l.description},{key:'c',header:'Consumption',render:l=>`${l.consumption} ${l.uom}`},{key:'w',header:'Waste',render:l=>`${l.waste_pct}%`},{key:'cost',header:'Line cost',render:l=>(l.consumption*(1+l.waste_pct/100)*l.rate).toFixed(2)}]} rows={lines} rowKey={l=>l.id} emptyMessage="Is BOM ki lines nahi hain."/>
       </Card>
     </div>
   );

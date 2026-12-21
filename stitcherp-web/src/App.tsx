@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { DEMO_MODE } from './services/api';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import Spinner from './components/ui/Spinner';
@@ -27,7 +28,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      {(() => { const Router = DEMO_MODE ? HashRouter : BrowserRouter; return <Router>
         <Suspense fallback={<Spinner label="Loading page…" />}>
           <Routes>
             <Route path="/login" element={<Login />} />
@@ -54,7 +55,7 @@ export default function App() {
             </Route>
           </Routes>
         </Suspense>
-      </BrowserRouter>
+      </Router>; })()}
     </AuthProvider>
   );
 }

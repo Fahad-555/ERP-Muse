@@ -8,15 +8,17 @@ The original system runs live in Oracle APEX (app 180084). This repository is
 its from-scratch rebuild in modern TypeScript — same business rules, same
 dark-green identity, a more polished UI, and a real relational database.
 
-## Status (honest, as of 2026-12-05)
+## Status (updated 2026-12-21)
 
 Built and verified in this overnight slice:
 
 - **Frontend** (`stitcherp-web/`): Vite + React + TypeScript + Tailwind CSS v4.
   Build passes clean; every page is its own lazy chunk. Login, Dashboard
   (4 KPIs + approval queues), Programs (paginated table + create form) are
-  wired to the real API. Remaining pages are clean shells wired to their
-  services.
+  wired to the real API, with a demo-data fallback (localStorage) when the
+  API is unreachable or `VITE_DEMO_MODE=true`. Create BOM, PO builder,
+  approve/reject actions, accessory form, masters add-record and Reports
+  are complete and usable standalone for hosting tests.
 - **Backend** (`stitcherp-api/`): NestJS 12 on Node. Build passes clean;
   **85 unit tests pass (24 files)**. All 9 module groups are implemented:
   masters, programs, BOMs, purchase orders, purchase requisitions, GRNs +
@@ -35,10 +37,9 @@ Built and verified in this overnight slice:
 
 Not yet done (pending):
 
-- Create BOM form, accessory type-driven form, PO builder, approve/reject
-  buttons and Reports pages on the frontend.
 - Real email sending for verification (currently logged to console in dev).
-- Production deployment (see below).
+- Production backend deployment needs DATABASE_URL (Supabase/PostgreSQL)
+  and JWT_SECRET set by the owner; the static demo build needs neither.
 
 ## Stack
 
@@ -190,3 +191,16 @@ backend 85 unit tests passing, live e2e 46/46 passing, frontend build clean
   root).
 
 All three carry the same code and stay in sync; each has its own README.
+
+## Hosting test (cPanel, no new domain)
+
+Upload the contents of `stitcherp-erp-hosting.zip` (built with
+`VITE_DEMO_MODE=true`, hash routing, relative assets) into a folder such as
+`iranova.online/erp/` or `wendysmenus.org/erp/`, extract, set files 0644.
+Test login: `admin@stitcherp.local` / `demo1234` (demo data only, saved in
+the browser). For the real backend, create a cPanel Node.js app from
+`stitcherp-api/` (startup `dist/main.js` after `npm run build`) or deploy it
+separately and rebuild the frontend with `VITE_API_URL=https://<api>/api`
+and `VITE_DEMO_MODE=false`. Backend env names: `DATABASE_URL`,
+`JWT_SECRET`, `PORT`, `FRONTEND_URL`, `SEED_ADMIN_EMAIL`,
+`SEED_ADMIN_PASSWORD` (values are never committed).

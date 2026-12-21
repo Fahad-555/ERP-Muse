@@ -8,7 +8,7 @@ export interface User {
 }
 
 export interface LoginResponse {
-  accessToken: string;
+  access_token: string;
   user: User;
 }
 
@@ -96,7 +96,8 @@ export interface Bom {
   id: number | string;
   program_id?: number | string;
   program_name?: string;
-  article?: string;
+  program?: { program_name?: string };
+  article?: { article_name?: string } | string;
   version_no?: number | string;
   version_label?: string;
   approval_status: string;
@@ -109,7 +110,9 @@ export interface PurchaseOrder {
   po_number: string;
   program_id?: number | string;
   program_name?: string;
+  program?: { program_name?: string };
   customer_name?: string;
+  customer?: { customer_name?: string };
   sale_order_no?: string;
   po_date?: string;
   delivery_date?: string;
@@ -120,7 +123,7 @@ export interface PurchaseOrder {
 
 export interface ApprovalItem {
   id: number | string;
-  entity_type: 'BOM' | 'PO';
+  entity_type: 'BOM' | 'PO' | 'PR';
   entity_id: number | string;
   label: string;
   submitted_by?: string;

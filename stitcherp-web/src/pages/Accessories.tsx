@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { listAccessories } from '../services/dashboard';
+import { createAccessory } from '../services/erp';
+import Input from '../components/ui/Input';
+import Select from '../components/ui/Select';
 import { apiErrorMessage } from '../services/api';
 import type { Accessory } from '../types';
 import Card from '../components/ui/Card';
@@ -15,6 +18,8 @@ export default function Accessories() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const pagination = usePagination(10);
+  const [form,setForm]=useState({acc_type:'ZIP',description:'',uom:'PCS',color:'WHT'}); const [msg,setMsg]=useState('');
+  const submit=async()=>{if(!form.description.trim()){setMsg('Description required hai.');return}const code=`${form.acc_type}.${form.description.trim().split(/\s+/)[0].toUpperCase().slice(0,6)}.${form.color}`;try{const row:any=await createAccessory({item_code:code,acc_type:form.acc_type,description:form.description,uom:form.uom});setRows([row,...rows]);setMsg(`Accessory ${code} saved.`);setForm({...form,description:''})}catch(e){setMsg(apiErrorMessage(e))}};
 
   useEffect(() => {
     let cancelled = false;
@@ -72,11 +77,14 @@ export default function Accessories() {
         )}
       </Card>
 
-      <Card title="New Accessory" subtitle="Type-driven accessory definition">
-        <EmptyState
-          title="Accessory form in progress"
-          description="The type-driven form (12 accessory types with auto-generated item code TYPE.SEG2.SEG3.COLOR) will be built here, wired to POST /api/accessories once the backend endpoint is available."
-        />
+      <Card title="New Accessory" subtitle="Type-driven accessory — item code auto-generated">
+        {msg && <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</p>}
+        <div className="grid gap-4 md:grid-cols-4">
+          <Select label="Type" value={form.acc_type} onChange={e=>setForm({...form,acc_type:e.target.value})}>{['ZIP','BTN','LAB','TAG','INS','PBG','CTN','PIP','LAC','ELS','DRS','HAN'].map(t=><option key={t}>{t}</option>)}</Select>
+          <Input label="Description" value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="5 inch white zip"/>
+          <Input label="Color code" value={form.color} onChange={e=>setForm({...form,color:e.target.value.toUpperCase()})}/>
+          <Select label="UOM" value={form.uom} onChange={e=>setForm({...form,uom:e.target.value})}><option>PCS</option><option>MTR</option><option>KG</option><option>SET</option></Select>
+        </div><div className="mt-5"><Button onClick={submit}>Save accessory</Button></div>
       </Card>
     </div>
   );

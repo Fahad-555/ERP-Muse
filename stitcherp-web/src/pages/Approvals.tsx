@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listPendingApprovals } from '../services/dashboard';
+import { transitionApproval } from '../services/erp';
 import { apiErrorMessage } from '../services/api';
 import type { ApprovalItem } from '../types';
 import { formatDate } from '../utils/format';
@@ -13,7 +14,7 @@ import DataTable from '../components/tables/DataTable';
 export default function Approvals() {
   const [items, setItems] = useState<ApprovalItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''); const [msg,setMsg]=useState(''); const act=async(a:ApprovalItem,action:'approve'|'reject')=>{try{await transitionApproval(a.entity_type,Number(a.entity_id??a.id),action);setItems(items.filter(x=>!(x.entity_type===a.entity_type&&String(x.entity_id??x.id)===String(a.entity_id??a.id))));setMsg(`${a.label} ${action==='approve'?'approved':'rejected'} — audit recorded.`)}catch(e){setMsg(apiErrorMessage(e))}};
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +52,7 @@ export default function Approvals() {
               { key: 'label', header: 'Item', render: (a) => a.label },
               { key: 'by', header: 'Submitted By', render: (a) => a.submitted_by ?? '—' },
               { key: 'at', header: 'Submitted At', render: (a) => formatDate(a.submitted_at) },
-              { key: 'status', header: 'Status', render: (a) => <Badge status={a.status} /> },
+              { key: 'status', header: 'Status', render: (a) => <Badge status={a.status} /> }, { key:'actions',header:'Actions',render:(a)=>(<span className="flex gap-2"><Button size="sm" onClick={()=>act(a,'approve')}>Approve</Button><Button size="sm" variant="danger" onClick={()=>act(a,'reject')}>Reject</Button></span>) },
             ]}
             rows={items}
             rowKey={(a) => `${a.entity_type}-${a.id}`}
@@ -60,12 +61,7 @@ export default function Approvals() {
         )}
       </Card>
 
-      <Card title="Approval actions" subtitle="Approve or reject with an audit record">
-        <EmptyState
-          title="Approve / Reject actions in progress"
-          description="Approve and Reject buttons (server-side, approver must differ from submitter, recorded with actor and timestamp) will be wired here once the backend approval endpoints are available."
-        />
-      </Card>
+      {msg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</p>}
     </div>
   );
 }

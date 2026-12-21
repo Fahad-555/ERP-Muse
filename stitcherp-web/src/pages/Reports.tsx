@@ -1,15 +1,13 @@
-import Card from '../components/ui/Card';
-import EmptyState from '../components/ui/EmptyState';
-
-export default function Reports() {
-  return (
-    <div className="space-y-5">
-      <Card title="Reports" subtitle="Program status, BOM cost, PO by vendor, pending approvals and stock">
-        <EmptyState
-          title="Reports in progress"
-          description="Reports (program status, PO value by customer, BOM cost, pending approvals, delivery and invoice ageing, stock report) will be built here once the backend reporting endpoints are available. The dashboard already shows the key live KPIs."
-        />
-      </Card>
-    </div>
-  );
-}
+import { useEffect, useState } from 'react';
+import Card from '../components/ui/Card'; import Badge from '../components/ui/Badge'; import Spinner from '../components/ui/Spinner'; import DataTable from '../components/tables/DataTable';
+import { getDashboardSummary, listBoms, listPurchaseOrders } from '../services/dashboard'; import { listPrograms } from '../services/programs'; import { demoAudit } from '../services/erp'; import { formatCurrency } from '../utils/format';
+import type { Bom, DashboardSummary, Program, PurchaseOrder } from '../types';
+export default function Reports(){const[s,setS]=useState<DashboardSummary|null>(null);const[programs,setPrograms]=useState<Program[]>([]);const[boms,setBoms]=useState<Bom[]>([]);const[pos,setPos]=useState<PurchaseOrder[]>([]);const[loading,setLoading]=useState(true);
+useEffect(()=>{Promise.all([getDashboardSummary(),listPrograms({limit:50}),listBoms(1,50),listPurchaseOrders(1,50)]).then(([a,b,c,d])=>{setS(a);setPrograms(b.data);setBoms(c.data);setPos(d.data)}).finally(()=>setLoading(false))},[]);
+if(loading)return <Spinner label="Loading reports…"/>;
+const byCustomer=new Map<string,number>();pos.forEach(p=>byCustomer.set(p.customer_name??'—',(byCustomer.get(p.customer_name??'—')??0)+(p.total_amount??0)));
+return <div className="space-y-6"><div className="grid gap-4 md:grid-cols-4">{[['Active programs',s?.activePrograms],['Pending BOM',s?.pendingBomApprovals],['Pending PO',s?.pendingPoApprovals],['PO value',formatCurrency(s?.totalPoValue)]].map(([k,v])=><Card key={String(k)}><p className="text-sm text-slate-500">{k}</p><p className="mt-1 text-2xl font-bold">{v}</p></Card>)}</div>
+<Card title="Program status report"><DataTable columns={[{key:'n',header:'Program',render:(p:Program)=>p.program_name},{key:'c',header:'Customer',render:(p:Program)=>p.customer_name??'—'},{key:'q',header:'Qty',render:(p:Program)=>p.total_qty??'—'},{key:'s',header:'Status',render:(p:Program)=><Badge status={p.status??'Active'}/> }]} rows={programs} rowKey={p=>p.id}/></Card>
+<Card title="PO value by customer"><DataTable columns={[{key:'c',header:'Customer',render:(r:any)=>r.customer},{key:'v',header:'Total',render:(r:any)=>formatCurrency(r.total)}]} rows={[...byCustomer].map(([customer,total])=>({customer,total}))} rowKey={r=>r.customer}/></Card>
+<div className="grid gap-6 xl:grid-cols-2"><Card title="BOM approval report"><DataTable columns={[{key:'b',header:'BOM',render:(b:Bom)=>b.version_label??b.id},{key:'s',header:'Status',render:(b:Bom)=><Badge status={b.approval_status}/> }]} rows={boms} rowKey={b=>b.id}/></Card>
+<Card title="Audit trail (demo)"><DataTable columns={[{key:'e',header:'Item',render:(a:any)=>`${a.entity_type} #${a.entity_id}`},{key:'a',header:'Action',render:(a:any)=>a.action},{key:'by',header:'Actor',render:(a:any)=>a.actor}]} rows={demoAudit()} rowKey={a=>a.id} emptyMessage="No audit entries yet."/></Card></div></div>}
