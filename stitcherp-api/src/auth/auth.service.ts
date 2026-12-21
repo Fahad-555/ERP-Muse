@@ -14,7 +14,9 @@ import { UsersService } from '../users/users.service.js';
 import type { LoginDto, RegisterDto, VerifyEmailDto } from './dto/auth.dto.js';
 
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-const BCRYPT_ROUNDS = 10;
+const BCRYPT_ROUNDS = 12;
+const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuVzvb9k0Q0Q0Q0Q0Q0Q0Q0Q0Q0Q0Q0Q0Q';
+const loginAttempts = new Map<string,{count:number,until:number}>();
 
 export type AuthUserView = {
   id: number;
@@ -53,7 +55,7 @@ export class AuthService {
           name: dto.name,
           email: dto.email,
           passwordHash,
-          role: dto.role ?? 'USER',
+          role: 'USER', // never trust client-supplied role (privilege escalation)
           isVerified: false,
           isActive: true,
         },
@@ -105,12 +107,17 @@ export class AuthService {
 
   /** Sign in. Unverified or inactive accounts are rejected. */
   async login(dto: LoginDto): Promise<{ accessToken: string; user: AuthUserView }> {
+    const key = dto.email.toLowerCase();
+    const rec = loginAttempts.get(key);
+    if (rec && rec.until > Date.now()) throw new UnauthorizedException('Too many attempts. Try again later.');
     const user = await this.users.findByEmail(dto.email);
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
-    const passwordOk = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!passwordOk) {
+    const passwordOk = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !passwordOk) {
+      const c = (rec?.count ?? 0) + 1;
+      loginAttempts.set(key, { count: c, until: c >= 5 ? Date.now() + 15*60*1000 : 0 });
+      if (c >= 5) loginAttempts.set(key,{count:0,until:Date.now()+15*60*1000});
+    } else loginAttempts.delete(key);
+    if (!user || !passwordOk) {
       throw new UnauthorizedException('Invalid email or password');
     }
     if (!user.isVerified) {

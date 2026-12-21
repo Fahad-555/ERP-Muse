@@ -16,6 +16,14 @@ export async function createApp(): Promise<INestApplication> {
     instrument: ObserveInstrument,
   });
   app.setGlobalPrefix('api');
+  app.use((_req: any, res: any, next: any) => {
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('X-Frame-Options','DENY');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+    res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");
+    next();
+  });
   app.enableCors({
     origin: process.env.FRONTEND_URL ?? 'http://localhost:5173',
   });
